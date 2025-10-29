@@ -8,10 +8,10 @@ body {
     min-height: 100vh;
 }
 
-/* Design tokens for colors, motion, elevation */
+/* Design tokens */
 :root {
-    --bg: #10151D; /* Dibuat lebih gelap */
-    --surface: #1B2433; /* Permukaan UI utama */
+    --bg: #10151D;
+    --surface: #1B2433;
     --surface-2: #222C3E;
     --text: #E5E7EB;
     --muted: #9CA3AF;
@@ -57,11 +57,11 @@ html::-webkit-scrollbar {
 	width: 100%;
 	border-radius: 8px;
 	resize: none;
-	margin-top: 20px;
+	margin-top: 10px;
     background-color: var(--surface);
     color: var(--text);
     border: 1px solid rgba(255, 255, 255, 0.12);
-	padding: 1.2rem;
+	padding: 1rem;
 	margin-bottom: 5px;
 	transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -75,14 +75,14 @@ html::-webkit-scrollbar {
 .textarea-container {
 	position: relative;
 	width: 100%;
-	max-width: 1500px; /* Dibatasi agar tidak terlalu lebar di layar besar */
+	max-width: 100%;
 	margin: 0 auto;
 }
 
 .textarea-input {
 	width: 100%;
-	padding-left: 20px; /* Disederhanakan */
-	height: 150px;
+	padding-left: 1rem;
+	height: 120px;
 	font-size: 11px;
 }
 
@@ -121,7 +121,7 @@ html::-webkit-scrollbar {
 .bmc-btn { display: none !important; }
 .bmc-attn { display: none !important; }
 
-/* --- STYLE WARNA (TIDAK BERUBAH) --- */
+/* --- WARNA TEKS --- */
 .me { color: #c2a3da; }
 .ame { color: #c2a3da; }
 .darkgrey { color: #5a5a5b; }
@@ -138,8 +138,8 @@ html::-webkit-scrollbar {
 .depColor { color: #ccca15; }
 .vesseltraffic { color: #33C1C9; }
 .toyou { color: #ff00bc; }
-/* --- AKHIR STYLE WARNA --- */
 
+/* --- OUTPUT CHATLOG (LOCKED FONT SIZE) --- */
 .output {
 	line-height: 1.45;
 	-webkit-font-smoothing: none !important;
@@ -152,21 +152,27 @@ html::-webkit-scrollbar {
 	 -1px 0 0 #000, -1px -1px 0 #000, 1px -1px 0 #000,
 	 -1px 1px 0 #000, 1px 1px 0 #000;
 	letter-spacing: 0.2px;
-	font-size: 12px;
-	margin-top: 0; /* Dimatikan, diatur oleh container baru */
-	padding: 20px;
-    
-    /* DIHAPUS SESUAI PERMINTAAN: Latar belakang & blur */
+	font-size: 12px !important; /* LOCKED - Tidak berubah di mobile */
+	padding: 15px;
     background-color: transparent; 
 	border-radius: 8px;
 	-webkit-backdrop-filter: none;
 	backdrop-filter: none;
-	transition: all var(--dur-panel) var(--ease-spring);
-    
-    /* Ini akan di-handle oleh container */
-    position: relative;
+	transition: top 0.3s ease, bottom 0.3s ease;
+    position: absolute;
     box-sizing: border-box;
 	overflow: visible;
+    left: 0;
+    right: 0;
+    max-height: 50%;
+    overflow-y: auto;
+    pointer-events: none;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+}
+
+.output * {
+    pointer-events: auto;
 }
 
 .output.is-small { line-height: 1.5; }
@@ -199,7 +205,6 @@ html::-webkit-scrollbar {
 	animation: slideInRight 0.3s ease-out;
 }
 
-/* Loading overlay (Tidak berubah) */
 .loading-overlay {
   position: fixed;
   top: 0;
@@ -245,26 +250,26 @@ html::-webkit-scrollbar {
 	-moz-osx-font-smoothing: none !important;
 }
 
-/* --- STYLE TOMBOL BARU --- */
 .button {
-    padding: 0.7rem 1.2rem;
-    font-size: 14px; /* Sedikit lebih kecil agar muat */
+    padding: 0.65rem 1rem;
+    font-size: 13px;
     font-weight: 600;
     border-radius: 0.5rem;
     background-color: var(--surface-2);
     color: var(--text);
     border: 1px solid rgba(255, 255, 255, 0.1);
     cursor: pointer;
-    height: auto; /* Dibuat auto */
+    height: auto;
     transition: transform var(--dur-hover) var(--ease-hover), box-shadow var(--dur-hover), background var(--dur-hover);
     position: relative;
     overflow: hidden;
     box-shadow: var(--elev-1);
-    display: inline-flex; /* Agar icon dan teks sejajar */
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px; /* Jarak antara icon dan teks */
+    gap: 6px;
     line-height: 1.2;
+    white-space: nowrap;
 }
 
 .button:hover { 
@@ -276,7 +281,6 @@ html::-webkit-scrollbar {
 .button:active { transform: scale(0.98); transition-duration: var(--dur-press); }
 .button:focus-visible { outline: 0; box-shadow: 0 0 0 3px rgba(56, 150, 243, 0.4), var(--elev-2); }
 
-/* Warna Tombol Spesifik */
 .button.success { background-color: var(--success); border-color: var(--success); }
 .button.success:hover { background-color: #1a9a4a; }
 .button.danger { background-color: var(--danger); border-color: var(--danger); }
@@ -289,8 +293,9 @@ html::-webkit-scrollbar {
 .input-group {
 	display: flex;
 	align-items: center;
-	gap: 10px;
+	gap: 8px;
 	margin-bottom: 0;
+    flex-wrap: wrap;
 }
 .input-group input,
 .cell input {
@@ -300,15 +305,26 @@ html::-webkit-scrollbar {
 	border: 1px solid rgba(255, 255, 255, 0.1);
 	background-color: var(--surface);
 	box-sizing: border-box;
-	font-size: 14px;
-	height: 38px; /* Samakan tinggi */
+	font-size: 13px;
+	height: 36px;
 	margin-bottom: 0;
 	transition: all 0.3s ease;
 	color: #fff;
+    min-width: 120px;
+}
+
+/* Lock Line Length Input */
+#lineLengthInput {
+    opacity: 0.6;
+    cursor: not-allowed;
+    background-color: var(--surface-2) !important;
+}
+#lineLengthInput::after {
+    content: '🔒';
 }
 .input-group input::placeholder,
 .cell input::placeholder { color: var(--muted); }
-.golden-sizes-hint { display: none; } /* Tetap disembunyikan */
+.golden-sizes-hint { display: none; }
 
 .input-group input:hover, .cell input:hover {
 	border-color: var(--primary);
@@ -328,8 +344,8 @@ html::-webkit-scrollbar {
 }
 
 .input-group-button .button {
-    height: 38px; /* Samakan tinggi */
-    font-size: 14px;
+    height: 36px;
+    font-size: 13px;
     padding: 0 1rem;
     background-color: var(--primary);
     border-color: var(--primary);
@@ -339,16 +355,15 @@ html::-webkit-scrollbar {
 }
 
 .grid-container {
-	padding: 2rem;
+	padding: 1rem;
 	background-color: transparent;
 	border-radius: 0;
 	box-shadow: none;
-    max-width: 1500px;
+    max-width: 100%;
     margin: 0 auto;
 }
 .logo-overlay { display: none !important; }
 
-/* --- STYLE UNTUK FITUR PEWARNAAN (TIDAK BERUBAH) --- */
 .coloring-mode span { cursor: pointer; }
 .coloring-mode span:hover { outline: 1px dotted rgba(255, 255, 255, 0.5); }
 .selected-for-coloring {
@@ -360,21 +375,18 @@ html::-webkit-scrollbar {
 	background-color: rgba(255, 255, 255, 0.1);
 	outline: 1px dotted #3896f3;
 }
-.pixelated { display: none; } /* Disederhanakan, tidak dipakai */
+.pixelated { display: none; }
 .hidden { opacity: 0; }
 .censor-char-button {
 	padding: 0.4em 0.5em;
 	font-weight: bold;
 	font-size: 1.2rem;
 	line-height: 1;
-    width: 38px; /* Samakan tinggi */
-    height: 38px;
+    width: 36px;
+    height: 36px;
     padding: 0;
 }
-/* --- AKHIR STYLE PEWARNAAN --- */
 
-
-/* --- STYLE PANEL HISTORY & GUIDE (TIDAK BERUBAH BANYAK) --- */
 .history-header, .changelog-header {
 	padding: 15px;
 	border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -430,7 +442,6 @@ html::-webkit-scrollbar {
 	white-space: pre-wrap;
 	word-wrap: break-word;
 }
-/* Warna history item (tidak berubah) */
 .history-item-text .me { color: #c2a3da; }
 .history-item-text .ame { color: #c2a3da; }
 .history-item-text .darkgrey { color: #5a5a5b; }
@@ -491,7 +502,7 @@ html::-webkit-scrollbar {
 .history-panel, .changelog-panel {
 	position: fixed;
 	top: 0;
-	width: 350px;
+	width: 300px;
 	height: 100vh;
 	background: var(--surface-2);
 	box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
@@ -502,8 +513,8 @@ html::-webkit-scrollbar {
     border: none;
     overflow: hidden;
 }
-.history-panel { right: 0; transform: translateX(350px); border-left: 1px solid rgba(255, 255, 255, 0.1); }
-.changelog-panel { left: 0; transform: translateX(-350px); border-right: 1px solid rgba(255, 255, 255, 0.1); }
+.history-panel { right: 0; transform: translateX(300px); border-left: 1px solid rgba(255, 255, 255, 0.1); }
+.changelog-panel { left: 0; transform: translateX(-300px); border-right: 1px solid rgba(255, 255, 255, 0.1); }
 
 .history-panel.open { transform: translateX(0); }
 .changelog-panel.open { transform: translateX(0); }
@@ -538,7 +549,6 @@ html::-webkit-scrollbar {
 	background-color: rgba(255, 255, 255, 0.1);
 }
 
-/* Hapus style changelog lama, ganti guide */
 .changelog-item, .changelog-date, .changelog-content, 
 .changelog-title, .changelog-category, .category-name, 
 .load-more-container, .load-more-btn {
@@ -564,42 +574,41 @@ html::-webkit-scrollbar {
 .guide-content strong {
     color: var(--accent);
 }
-/* --- AKHIR STYLE PANEL --- */
 
-
-/*
---- PEROMBAKAN BARU UNTUK RESPONSIVE & FITUR ZOOM ---
-*/
-
-/* 1. Kontrol Gambar & Zoom */
 .image-controls-container {
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 15px;
-    padding: 15px;
+    gap: 10px;
+    padding: 12px;
     background-color: var(--surface);
     border-radius: 8px;
-    margin-top: 20px;
+    margin-top: 10px;
 }
 .control-group {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
+    flex: 1;
+    min-width: 150px;
 }
 .zoom-group {
     flex-grow: 1;
-    min-width: 150px;
+    min-width: 200px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
 }
 .zoom-group i {
     color: var(--muted);
+    font-size: 14px;
 }
 .zoom-slider {
     -webkit-appearance: none;
     appearance: none;
     width: 100%;
-    height: 8px;
+    height: 6px;
     background: var(--surface-2);
     border-radius: 5px;
     outline: none;
@@ -613,74 +622,82 @@ html::-webkit-scrollbar {
 .zoom-slider::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     background: var(--primary);
     cursor: pointer;
     border-radius: 50%;
     border: 2px solid var(--bg);
 }
 .zoom-slider::-moz-range-thumb {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     background: var(--primary);
     cursor: pointer;
     border-radius: 50%;
     border: 2px solid var(--bg);
 }
 
-/* 2. Wadah Gambar (Dibuat Responsive) */
 .image-output-container {
-    width: 800px; /* Lebar default desktop */
-    max-width: 100%; /* Agar tidak overflow di layar kecil */
-    height: 600px; /* Tinggi default desktop */
+    width: 100%;
+    max-width: 800px;
+    aspect-ratio: 4 / 3;
     border: 2px dashed var(--surface-2);
     background-color: rgba(0, 0, 0, 0.2);
     position: relative;
     overflow: hidden;
-    margin: 20px auto 0;
-    background-size: 100%; /* Default zoom 100% */
+    margin: 15px auto 0;
+    background-size: 100%;
     background-position: 50% 50%;
     background-repeat: no-repeat;
     cursor: grab;
     user-select: none;
     border-radius: 8px;
+    touch-action: pan-x pan-y;
 }
 .image-output-container:active {
     cursor: grabbing;
 }
 
-/* 3. Posisi Teks di Dalam Wadah */
+/* POSISI TEKS (FIXED) */
 #output.text-pos-top {
-    top: 0;
-    bottom: auto;
+    top: 0 !important;
+    bottom: auto !important;
 }
 #output.text-pos-bottom {
-    bottom: 0;
-    top: auto;
+    bottom: 0 !important;
+    top: auto !important;
 }
 
-/* 4. Penataan Ulang Tombol Aksi */
+.output.text-pos-top {
+    top: 0 !important;
+    bottom: auto !important;
+}
+.output.text-pos-bottom {
+    bottom: 0 !important;
+    top: auto !important;
+}
+
 .action-buttons-container,
 .secondary-buttons-container {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 20px;
-    justify-content: center; /* Pusatkan tombol */
+    gap: 8px;
+    margin-top: 15px;
+    justify-content: center;
 }
 .action-buttons-container .button,
 .secondary-buttons-container .button {
-    flex-grow: 1; /* Biarkan tombol membesar */
-    flex-basis: 150px; /* Basis minimum */
+    flex: 1 1 auto;
+    min-width: 140px;
 }
 
-/* 5. Kredit */
 .credits {
     text-align: center;
-    margin-top: 25px;
+    margin-top: 20px;
     color: var(--muted);
-    font-size: 14px;
+    font-size: 13px;
+    padding: 0 1rem;
 }
 .credits a {
     color: var(--primary);
@@ -690,57 +707,85 @@ html::-webkit-scrollbar {
     text-decoration: underline;
 }
 
-/* --- MEDIA QUERY UNTUK MOBILE --- */
-
-@media (max-width: 840px) { /* Breakpoint saat container 800px + padding mulai sempit */
+@media (max-width: 840px) {
     .grid-container {
-        padding: 1rem; /* Kurangi padding di mobile */
+        padding: 0.75rem;
     }
     
-    .image-output-container {
-        width: 100%; /* Lebar penuh di mobile */
-        height: auto;
-        aspect-ratio: 800 / 600; /* Jaga rasio 800x600 */
+    .grid-x.grid-margin-x.align-middle {
+        flex-direction: column;
+        gap: 10px;
     }
     
-    .cell.small-4.medium-2 {
-        width: 50%; /* Input Font & Line Length jadi 50% */
-        margin-bottom: 10px;
-    }
+    .cell.small-4.medium-2,
     .cell.small-12.medium-8 {
-        width: 100%; /* Filter nama jadi lebar penuh */
+        width: 100%;
+        margin-bottom: 8px;
+    }
+    
+    .textarea-input {
+        height: 100px;
+        padding: 0.75rem;
+        margin-top: 8px;
     }
 
     .image-controls-container {
         flex-direction: column;
         align-items: stretch;
+        padding: 10px;
+        gap: 10px;
+    }
+    
+    .control-group {
+        min-width: 100%;
     }
     
     .control-group.upload-group {
-        justify-content: space-between;
+        display: flex;
+        gap: 8px;
     }
     .control-group.upload-group .button {
-        flex-basis: 48%; /* Tombol upload & pos jadi 50% */
+        flex: 1;
+        min-width: 0;
+        font-size: 12px;
+        padding: 0.6rem 0.75rem;
     }
 
-    .action-buttons-container .button,
-    .secondary-buttons-container .button {
-        flex-basis: 120px; /* Basis lebih kecil di mobile */
+    .zoom-group {
+        min-width: 100%;
     }
-}
 
-@media (max-width: 480px) {
-    .action-buttons-container {
-        flex-direction: column; /* Tumpuk tombol aksi utama */
-        align-items: stretch;
+    .image-output-container {
+        width: 100%;
+        max-width: 100%;
+        margin: 12px auto 0;
     }
+
+    /* LOCK: Padding dikurangi tapi font size tetap 12px */
+    .output {
+        padding: 10px;
+        /* font-size tetap 12px dari !important di atas */
+    }
+
+    .action-buttons-container,
     .secondary-buttons-container {
-        flex-direction: column; /* Tumpuk tombol sekunder */
-        align-items: stretch;
+        gap: 8px;
+        margin-top: 12px;
     }
     
+    .action-buttons-container .button,
+    .secondary-buttons-container .button {
+        flex: 1 1 calc(50% - 4px);
+        min-width: 0;
+        font-size: 12px;
+        padding: 0.6rem 0.75rem;
+    }
+
     .history-panel, .changelog-panel {
-        width: 90%; /* Panel samping hampir penuh */
+        width: 90%;
+        max-width: 320px;
+    }
+    .history-panel {
         transform: translateX(100%);
     }
     .changelog-panel {
@@ -748,5 +793,29 @@ html::-webkit-scrollbar {
     }
     .history-panel.open, .changelog-panel.open {
         transform: translateX(0);
+    }
+
+    .history-tab, .changelog-tab {
+        width: 35px;
+        height: 70px;
+    }
+    .history-tab i, .changelog-tab i {
+        font-size: 18px;
+    }
+}
+
+@media (max-width: 480px) {
+    .button {
+        font-size: 11px;
+        padding: 0.55rem 0.65rem;
+    }
+    
+    .action-buttons-container .button,
+    .secondary-buttons-container .button {
+        min-width: 0;
+    }
+    
+    .credits {
+        font-size: 11px;
     }
 }

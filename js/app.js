@@ -1156,3 +1156,463 @@ $(document).ready(function() {
 });
 
 /* --- AKHIR PEROMBAKAN --- */
+// File ini menggantikan bagian akhir app.js (bagian PEROMBAKAN BARU)
+// Tambahkan di akhir file app.js yang sudah ada
+
+/* --- PEROMBAKAN MOBILE: UPLOAD, ZOOM, PAN (FULLY FIXED) --- */
+
+$(document).ready(function() {
+
+    const imageUploader = document.getElementById('imageUploader');
+    const uploadTrigger = document.getElementById('uploadTrigger');
+    const imageContainer = document.getElementById('imageOutputContainer');
+    const zoomSlider = document.getElementById('zoomSlider');
+    const textPositionToggle = $('#textPositionToggle');
+    const outputDiv = $('#output');
+
+    // --- FORCE LOCK LINE LENGTH TO 77 (SAMA UNTUK DESKTOP & MOBILE) ---
+    function forceLockLineLength() {
+        const LOCKED_LINE_LENGTH = 77; // Nilai standar yang pas untuk 800px
+        $('#lineLengthInput').val(LOCKED_LINE_LENGTH);
+        
+        // Save ke localStorage
+        try {
+            localStorage.setItem('chatlogLineLength', LOCKED_LINE_LENGTH.toString());
+        } catch (e) {
+            console.warn('Could not save line length:', e);
+        }
+        
+        // Trigger reprocess
+        if (typeof processOutput === 'function') {
+            processOutput();
+        }
+        
+        console.log(`🔒 Line length LOCKED to: ${LOCKED_LINE_LENGTH} chars`);
+    }
+
+    // --- 1. Logika Upload ---
+    if (uploadTrigger) {
+        uploadTrigger.addEventListener('click', () => {
+            imageUploader.click();
+        });
+    }
+
+    if (imageUploader) {
+        imageUploader.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    if (imageContainer) {
+                        imageContainer.style.backgroundImage = `url(${e.target.result})`;
+                        // Reset zoom dan posisi ke CENTER (50% 50%)
+                        zoomSlider.value = 100;
+                        imageContainer.style.backgroundSize = '100%';
+                        imageContainer.style.backgroundPosition = '50% 50%'; 
+                        imageContainer.dataset.zoom = '100';
+                        imageContainer.dataset.bgPosXPercent = '50';
+                        imageContainer.dataset.bgPosYPercent = '50';
+                        
+                        // Force lock line length setelah upload
+                        setTimeout(forceLockLineLength, 100);
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+
+    // --- 2. Logika Zoom ---
+    if (zoomSlider) {
+        zoomSlider.addEventListener('input', (e) => {
+            const zoomValue = e.target.value;
+            imageContainer.style.backgroundSize = `${zoomValue}%`;
+            imageContainer.dataset.zoom = zoomValue;
+        });
+    }
+    
+    // --- 3. Logika Drag/Pan Background Image (INVERTED FIXED) ---
+    if (imageContainer) {
+        let isDragging = false;
+        let startX, startY;
+        let startBgPosXPercent, startBgPosYPercent;
+
+        // MOUSE EVENTS (Desktop)
+        imageContainer.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return;
+            if (e.target.id === 'output' || $(e.target).closest('#output').length > 0) {
+                return;
+            }
+
+            e.preventDefault();
+            isDragging = true;
+            imageContainer.style.cursor = 'grabbing';
+            startX = e.clientX;
+            startY = e.clientY;
+
+            startBgPosXPercent = parseFloat(imageContainer.dataset.bgPosXPercent || '50');
+            startBgPosYPercent = parseFloat(imageContainer.dataset.bgPosYPercent || '50');
+        });
+
+        imageContainer.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                const containerWidth = imageContainer.clientWidth;
+                const containerHeight = imageContainer.clientHeight;
+                
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+
+                // INVERTED: Kalikan dengan -1 agar arah benar
+                const dxPercent = -(dx / containerWidth) * 100;
+                const dyPercent = -(dy / containerHeight) * 100;
+
+                let newBgPosXPercent = startBgPosXPercent + dxPercent;
+                let newBgPosYPercent = startBgPosYPercent + dyPercent;
+
+                // Batasi range
+                newBgPosXPercent = Math.max(-50, Math.min(150, newBgPosXPercent));
+                newBgPosYPercent = Math.max(-50, Math.min(150, newBgPosYPercent));
+
+                imageContainer.style.backgroundPosition = `${newBgPosXPercent}% ${newBgPosYPercent}%`;
+                imageContainer.dataset.bgPosXPercent = newBgPosXPercent;
+                imageContainer.dataset.bgPosYPercent = newBgPosYPercent;
+            }
+        });
+
+        const stopDragging = (e) => {
+            if (isDragging) {
+                isDragging = false;
+                imageContainer.style.cursor = 'grab';
+            }
+        };
+
+        imageContainer.addEventListener('mouseup', stopDragging);
+        imageContainer.addEventListener('mouseleave', stopDragging);
+
+        // TOUCH EVENTS (Mobile/Android) - SAMA DENGAN MOUSE, INVERTED
+        let isTouching = false;
+        let touchStartX, touchStartY;
+        let touchStartBgPosXPercent, touchStartBgPosYPercent;
+
+        imageContainer.addEventListener('touchstart', (e) => {
+            if (e.target.id === 'output' || $(e.target).closest('#output').length > 0) {
+                return;
+            }
+
+            if (e.touches.length === 1) {
+                e.preventDefault();
+                isTouching = true;
+                
+                const touch = e.touches[0];
+                touchStartX = touch.clientX;
+                touchStartY = touch.clientY;
+
+                touchStartBgPosXPercent = parseFloat(imageContainer.dataset.bgPosXPercent || '50');
+                touchStartBgPosYPercent = parseFloat(imageContainer.dataset.bgPosYPercent || '50');
+            }
+        }, { passive: false });
+
+        imageContainer.addEventListener('touchmove', (e) => {
+            if (isTouching && e.touches.length === 1) {
+                e.preventDefault();
+                
+                const touch = e.touches[0];
+                const containerWidth = imageContainer.clientWidth;
+                const containerHeight = imageContainer.clientHeight;
+                
+                const dx = touch.clientX - touchStartX;
+                const dy = touch.clientY - touchStartY;
+
+                // INVERTED: Kalikan dengan -1
+                const dxPercent = -(dx / containerWidth) * 100;
+                const dyPercent = -(dy / containerHeight) * 100;
+
+                let newBgPosXPercent = touchStartBgPosXPercent + dxPercent;
+                let newBgPosYPercent = touchStartBgPosYPercent + dyPercent;
+
+                newBgPosXPercent = Math.max(-50, Math.min(150, newBgPosXPercent));
+                newBgPosYPercent = Math.max(-50, Math.min(150, newBgPosYPercent));
+
+                imageContainer.style.backgroundPosition = `${newBgPosXPercent}% ${newBgPosYPercent}%`;
+                imageContainer.dataset.bgPosXPercent = newBgPosXPercent;
+                imageContainer.dataset.bgPosYPercent = newBgPosYPercent;
+            }
+        }, { passive: false });
+
+        const stopTouching = (e) => {
+            if (isTouching) {
+                isTouching = false;
+            }
+        };
+
+        imageContainer.addEventListener('touchend', stopTouching);
+        imageContainer.addEventListener('touchcancel', stopTouching);
+    }
+
+    // --- 4. Logika Kontrol Posisi Teks (FULLY FIXED) ---
+    if (textPositionToggle.length && outputDiv.length) {
+        // Set initial state - DEFAULT BAWAH
+        outputDiv.removeClass('text-pos-top').addClass('text-pos-bottom');
+        outputDiv.css({
+            'top': 'auto',
+            'bottom': '0'
+        });
+        textPositionToggle.html('<i class="fas fa-align-justify"></i> Pos: Bawah');
+        
+        textPositionToggle.off('click').on('click', function() {
+            if (outputDiv.hasClass('text-pos-bottom')) {
+                // Pindah ke ATAS
+                outputDiv.removeClass('text-pos-bottom').addClass('text-pos-top');
+                outputDiv.css({
+                    'top': '0',
+                    'bottom': 'auto'
+                });
+                $(this).html('<i class="fas fa-align-justify"></i> Pos: Atas');
+                console.log('✅ Text position: TOP');
+            } else {
+                // Pindah ke BAWAH
+                outputDiv.removeClass('text-pos-top').addClass('text-pos-bottom');
+                outputDiv.css({
+                    'top': 'auto',
+                    'bottom': '0'
+                });
+                $(this).html('<i class="fas fa-align-justify"></i> Pos: Bawah');
+                console.log('✅ Text position: BOTTOM');
+            }
+        });
+    }
+
+    // --- 5. Disable Auto Adjust on Resize (LOCKED LINE LENGTH) ---
+    // Tidak ada auto adjust lagi, line length selalu 77
+
+    // --- 6. Override Font Size Change to Lock Line Length ---
+    $('#font-label').off('input.linelock').on('input.linelock', function() {
+        // Tetap update font size seperti biasa
+        updateFontSize();
+        // Tapi force lock line length
+        setTimeout(forceLockLineLength, 50);
+    });
+
+    // --- 7. Disable Line Length Input Manual Change ---
+    $('#lineLengthInput').off('input.linelock').on('input.linelock', function() {
+        // Force kembali ke 77
+        forceLockLineLength();
+    });
+
+    // --- 8. Initial Force Lock ---
+    setTimeout(forceLockLineLength, 300);
+
+});
+
+// --- OVERRIDE FUNGSI DOWNLOAD UNTUK FIX CROP 800x600 ---
+function downloadOutputImage() {
+    let hadColoringMode = false;
+    try {
+        if (window.ColorPalette && typeof window.ColorPalette.clearSelections === 'function') {
+            window.ColorPalette.clearSelections();
+        } else {
+            document.querySelectorAll('.selected-for-coloring').forEach(el => el.classList.remove('selected-for-coloring'));
+        }
+        const $out = $("#output");
+        hadColoringMode = $out.hasClass('coloring-mode');
+        if (hadColoringMode) {
+            $out.removeClass('coloring-mode');
+        }
+    } catch (e) {
+        // Non-fatal
+    }
+
+    setTimeout(() => {
+        const text = $('#chatlogInput').val().trim();
+        if (text) {
+            saveToHistory(text);
+            refreshHistoryPanel();
+        }
+
+        const outputContainer = $("#imageOutputContainer");
+        
+        // Jika tidak ada background image, download #output seperti biasa
+        if (!outputContainer.css('background-image') || outputContainer.css('background-image') === 'none') {
+            console.warn("Tidak ada background image, men-download #output saja.");
+            downloadElementAsImage($("#output"), hadColoringMode, false);
+            return;
+        }
+
+        // Jika ada background image, download container dengan FORCED 800x600
+        console.log("Background image terdeteksi, men-download container 800x600.");
+        downloadContainerAsFixedSize(outputContainer, hadColoringMode);
+
+    }, 0);
+}
+
+// FUNGSI BARU: Download container dengan ukuran FIXED 800x600
+function downloadContainerAsFixedSize($container, hadColoringMode) {
+    showLoadingIndicator();
+    
+    const containerNode = $container[0];
+    const FIXED_WIDTH = 800;
+    const FIXED_HEIGHT = 600;
+
+    // Clone container untuk rendering terpisah
+    const clonedContainer = containerNode.cloneNode(true);
+    clonedContainer.style.width = `${FIXED_WIDTH}px`;
+    clonedContainer.style.height = `${FIXED_HEIGHT}px`;
+    clonedContainer.style.position = 'absolute';
+    clonedContainer.style.left = '-9999px';
+    clonedContainer.style.top = '0';
+    
+    // Pastikan #output di clone juga punya posisi yang benar
+    const clonedOutput = clonedContainer.querySelector('#output');
+    if (clonedOutput) {
+        const originalOutput = containerNode.querySelector('#output');
+        // Copy positioning dengan CSS langsung
+        if (originalOutput.classList.contains('text-pos-top')) {
+            clonedOutput.style.top = '0';
+            clonedOutput.style.bottom = 'auto';
+        } else {
+            clonedOutput.style.bottom = '0';
+            clonedOutput.style.top = 'auto';
+        }
+    }
+    
+    document.body.appendChild(clonedContainer);
+
+    const domtoimageOptions = {
+        width: FIXED_WIDTH,
+        height: FIXED_HEIGHT,
+        style: {
+            width: `${FIXED_WIDTH}px`,
+            height: `${FIXED_HEIGHT}px`,
+        },
+        filter: function(node) {
+            if (node.tagName === 'LINK' && node.href && 
+                (node.href.includes('cdnjs.cloudflare.com') || 
+                 node.href.includes('fonts.googleapis.com'))) {
+                return false;
+            }
+            if (node.classList && node.classList.contains('selected-for-coloring')) return false;
+            return true;
+        }
+    };
+
+    if (typeof domtoimage === 'undefined') {
+        console.error('domtoimage library not loaded');
+        alert('Image generation library not available. Please refresh the page and try again.');
+        document.body.removeChild(clonedContainer);
+        hideLoadingIndicator();
+        if (hadColoringMode) $("#output").addClass('coloring-mode');
+        return;
+    }
+
+    domtoimage.toBlob(clonedContainer, domtoimageOptions).then(function(blob) {
+        document.body.removeChild(clonedContainer);
+        
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.src = URL.createObjectURL(blob);
+
+        img.onload = function() {
+            const canvas = document.createElement("canvas");
+            canvas.width = FIXED_WIDTH;
+            canvas.height = FIXED_HEIGHT;
+            
+            const ctx = canvas.getContext("2d", { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0, FIXED_WIDTH, FIXED_HEIGHT);
+
+            canvas.toBlob(function(finalBlob) {
+                window.saveAs(finalBlob, generateFilename());
+                hideLoadingIndicator();
+                if (hadColoringMode) $("#output").addClass('coloring-mode');
+            });
+        };
+
+        img.onerror = function() {
+            console.error("Error loading generated image");
+            alert("There was an error processing the generated image. Please try again.");
+            hideLoadingIndicator();
+            if (hadColoringMode) $("#output").addClass('coloring-mode');
+        };
+    }).catch(function(error) {
+        console.error("Error generating image:", error);
+        if (document.body.contains(clonedContainer)) {
+            document.body.removeChild(clonedContainer);
+        }
+        handleImageGenerationError(error, hadColoringMode);
+    });
+}
+
+// FUNGSI ORIGINAL: Download #output saja (untuk tanpa background)
+function downloadElementAsImage($element, hadColoringMode, isContainerDownload = false) {
+    showLoadingIndicator();
+    
+    const elementNode = $element[0];
+    let height = elementNode.scrollHeight;
+    let width = $element.width();
+    
+    const originalPadding = $element.css('padding-bottom');
+    $element.css('padding-bottom', '100px');
+
+    const domtoimageOptions = {
+        width: width,
+        height: height,
+        style: {
+            transform: 'scale(1)',
+            transformOrigin: "top left",
+        },
+        filter: function(node) {
+            if (node.tagName === 'LINK' && node.href && 
+                (node.href.includes('cdnjs.cloudflare.com') || 
+                 node.href.includes('fonts.googleapis.com'))) {
+                return false;
+            }
+            if (node.classList && node.classList.contains('selected-for-coloring')) return false;
+            return true;
+        }
+    };
+
+    if (typeof domtoimage === 'undefined') {
+        console.error('domtoimage library not loaded');
+        alert('Image generation library not available. Please refresh the page and try again.');
+        hideLoadingIndicator();
+        if (hadColoringMode) $("#output").addClass('coloring-mode');
+        return;
+    }
+    
+    domtoimage.toBlob(elementNode, domtoimageOptions).then(function(blob) {
+        $element.css('padding-bottom', originalPadding);
+        
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.src = URL.createObjectURL(blob);
+
+        img.onload = function() {
+            const canvas = document.createElement("canvas");
+            canvas.width = img.width;
+            canvas.height = img.height;
+
+            const ctx = canvas.getContext("2d", { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0);
+
+            const canvasToSave = trimCanvas(canvas);
+            
+            canvasToSave.toBlob(function(finalBlob) {
+                window.saveAs(finalBlob, generateFilename());
+                hideLoadingIndicator();
+                if (hadColoringMode) $("#output").addClass('coloring-mode');
+            });
+        };
+
+        img.onerror = function() {
+            console.error("Error loading generated image");
+            alert("There was an error processing the generated image. Please try again.");
+            hideLoadingIndicator();
+            if (hadColoringMode) $("#output").addClass('coloring-mode');
+        };
+    }).catch(function(error) {
+        console.error("Error generating image:", error);
+        $element.css('padding-bottom', originalPadding);
+        handleImageGenerationError(error, hadColoringMode);
+    });
+}
+
+/* --- AKHIR PEROMBAKAN MOBILE --- */
